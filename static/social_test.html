@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Симулятор социальной сети</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .screen {
+            display: none;
+            padding: 40px;
+            animation: fadeIn 0.5s;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-card h3 {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-bar {
+            background: #e0e0e0;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .situation-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 2px solid #dee2e6;
+        }
+
+        .situation-card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .situation-card p {
+            color: #555;
+            line-height: 1.6;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .choice-btn {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 18px 25px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.3s;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .choice-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .choice-btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .feedback {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+            animation: slideIn 0.5s;
+        }
+
+        .feedback.negative {
+            background: #ffebee;
+            border-left-color: #f44336;
+        }
+
+        .feedback.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .result-screen {
+            text-align: center;
+        }
+
+        .result-icon {
+            font-size: 5em;
+            margin: 20px 0;
+        }
+
+        .result-title {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .result-description {
+            color: #666;
+            font-size: 1.1em;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .achievements {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin: 30px 0;
+        }
+
+        .achievements h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .achievement-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .achievement-icon {
+            font-size: 2em;
+        }
+
+        .progress-indicator {
+            text-align: center;
+            margin: 20px 0;
+            color: #666;
+        }
+
+        .progress-dots {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            transition: all 0.3s;
+        }
+
+        .dot.active {
+            background: #667eea;
+            transform: scale(1.3);
+        }
+
+        .dot.completed {
+            background: #4caf50;
+        }
+
+        .warning-badge {
+            display: inline-block;
+            background: #ff9800;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .tips-section {
+            background: #e3f2fd;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border-left: 4px solid #2196f3;
+        }
+
+        .tips-section h3 {
+            color: #1976d2;
+            margin-bottom: 15px;
+        }
+
+        .tips-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .tips-section li {
+            padding: 10px 0;
+            color: #555;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .tips-section li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #2196f3;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                border-radius: 0;
+            }
+            
+            .header h1 {
+                font-size: 1.5em;
+            }
+            
+            .screen {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 Симулятор социальной сети</h1>
+            <p>Исследуй влияние соцсетей на твою жизнь</p>
+        </div>
+
+        <!-- Экран начала -->
+        <div id="start-screen" class="screen active">
+            <h2 style="text-align: center; margin-bottom: 20px;">Добро пожаловать!</h2>
+            <p style="text-align: center; color: #666; margin-bottom: 30px; line-height: 1.6;">
+                Тебе предстоит прожить виртуальную жизнь в социальной сети. 
+                Каждое твоё решение будет влиять на репутацию, психологическое состояние и отношения с друзьями.
+            </p>
+            <div class="input-group">
+                <label>Как тебя зовут?</label>
+                <input type="text" id="player-name" placeholder="Введи своё имя">
+            </div>
+            <div style="text-align: center;">
+                <button class="btn" onclick="startGame()">Начать игру</button>
+            </div>
+        </div>
+
+        <!-- Экран игры -->
+        <div id="game-screen" class="screen">
+            <div class="progress-indicator">
+                <p>Ситуация <span id="current-situation">1</span> из 10</p>
+                <div class="progress-dots" id="progress-dots"></div>
+            </div>
+
+            <div class="stats-container">
+                <div class="stat-card">
+                    <h3>⭐ Репутация</h3>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="reputation-bar" style="width: 50%;">50</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <h3>👥 Отношения</h3>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="relationships-bar" style="width: 50%;">50</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <h3>🧠 Психика</h3>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="mental-bar" style="width: 50%;">50</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <h3>📈 Популярность</h3>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="popularity-bar" style="width: 50%;">50</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="feedback" class="feedback"></div>
+
+            <div class="situation-card" id="situation-card">
+                <h2 id="situation-title"></h2>
+                <p id="situation-text"></p>
+                <div class="choices" id="choices-container"></div>
+            </div>
+        </div>
+
+        <!-- Экран результатов -->
+        <div id="result-screen" class="screen">
+            <div class="result-screen">
+                <div class="result-icon" id="result-icon"></div>
+                <h2 class="result-title" id="result-title"></h2>
+                <p class="result-description" id="result-description"></p>
+
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <h3>⭐ Репутация</h3>
+                        <div class="stat-bar">
+                            <div class="stat-fill" id="final-reputation"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>👥 Отношения</h3>
+                        <div class="stat-bar">
+                            <div class="stat-fill" id="final-relationships"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>🧠 Психика</h3>
+                        <div class="stat-bar">
+                            <div class="stat-fill" id="final-mental"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>📈 Популярность</h3>
+                        <div class="stat-bar">
+                            <div class="stat-fill" id="final-popularity"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="achievements" id="achievements"></div>
+
+                <div class="tips-section">
+                    <h3>💡 Рекомендации для осознанного использования соцсетей:</h3>
+                    <ul id="tips-list"></ul>
+                </div>
+
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn" onclick="restartGame()">Начать заново</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Игровое состояние
+        let gameState = {
+            playerName: '',
+            currentSituation: 0,
+            stats: {
+                reputation: 50,
+                relationships: 50,
+                mental: 50,
+                popularity: 50,
+                addiction: 0,
+                digitalLiteracy: 50
+            },
+            choices: []
+        };
+
+        // Ситуации
+        const situations = [
+            {
+                title: "Первый пост",
+                text: "Ты только зарегистрировался в социальной сети. Что выложить первым постом?",
+                choices: [
+                    {
+                        text: "Интересную цитату о саморазвитии",
+                        effects: { reputation: 5, mental: 5, digitalLiteracy: 10 },
+                        feedback: "Отличный выбор! Позитивный контент всегда находит отклик."
+                    },
+                    {
+                        text: "Провокационное мнение для привлечения внимания",
+                        effects: { popularity: 15, reputation: -10, mental: -5 },
+                        feedback: "Ты получил много реакций, но многие из них негативные. Хайп не всегда полезен.",
+                        negative: true
+                    },
+                    {
+                        text: "Ничего не публиковать, сначала изучить площадку",
+                        effects: { digitalLiteracy: 15, addiction: -5 },
+                        feedback: "Мудрое решение! Наблюдение помогает лучше понять культуру платформы."
+                    }
+                ]
+            },
+            {
+                title: "Негативный комментарий",
+                text: "Незнакомец написал под твоим постом: 'Это полная ерунда, ты ничего не понимаешь!' Твои действия?",
+                choices: [
+                    {
+                        text: "Ответить агрессивно и защищаться",
+                        effects: { mental: -15, relationships: -10, addiction: 5 },
+                        feedback: "Конфликт усилился. Твоё состояние ухудшилось из-за стресса.",
+                        negative: true
+                    },
+                    {
+                        text: "Игнорировать и удалить комментарий",
+                        effects: { mental: 5, digitalLiteracy: 10 },
+                        feedback: "Ты сохранил спокойствие. Не кормить троллей — важный навык."
+                    },
+                    {
+                        text: "Спокойно попросить аргументировать мнение",
+                        effects: { reputation: 10, mental: 3, digitalLiteracy: 15 },
+                        feedback: "Конструктивный подход! Диалог важнее конфликта."
+                    }
+                ]
+            },
+            {
+                title: "Вирусный тренд",
+                text: "В сети набирает популярность опасный челлендж. Все твои друзья участвуют. Что делать?",
+                choices: [
+                    {
+                        text: "Участвовать, чтобы не отстать от других",
+                        effects: { popularity: 20, mental: -20, digitalLiteracy: -15 },
+                        feedback: "Ты рискнул здоровьем ради лайков. Стоило ли оно того?",
+                        negative: true
+                    },
+                    {
+                        text: "Отказаться и объяснить друзьям риски",
+                        effects: { reputation: 15, digitalLiteracy: 20, popularity: -5 },
+                        feedback: "Критическое мышление важнее трендов. Ты поступил ответственно."
+                    },
+                    {
+                        text: "Сделать пародию на тренд без риска",
+                        effects: { popularity: 10, reputation: 10, mental: 5 },
+                        feedback: "Креативный подход! Ты нашёл безопасный способ быть в теме."
+                    }
+                ]
+            },
+            {
+                title: "Личные границы",
+                text: "Друг просит не выкладывать его фото с вечеринки, но на нём ты получился очень классно. Твои действия?",
+                choices: [
+                    {
+                        text: "Выложить ради лайков, он не обидится",
+                        effects: { relationships: -25, reputation: -15, popularity: 10 },
+                        feedback: "Ты нарушил доверие друга. Лайки не стоят настоящих отношений.",
+                        negative: true
+                    },
+                    {
+                        text: "Уважить просьбу и не публиковать",
+                        effects: { relationships: 15, reputation: 10, digitalLiteracy: 10 },
+                        feedback: "Уважение к границам других — признак зрелости."
+                    },
+                    {
+                        text: "Обсудить с другом компромисс",
+                        effects: { relationships: 10, reputation: 5 },
+                        feedback: "Диалог помог найти решение, удобное для обоих."
+                    }
+                ]
+            },
+            {
+                title: "Время в сети",
+                text: "Ты заметил, что проводишь в соцсетях по 5-6 часов в день. Учёба и хобби страдают. Что делать?",
+                choices: [
+                    {
+                        text: "Продолжать как есть, это нормально",
+                        effects: { mental: -20, addiction: 20, digitalLiteracy: -15 },
+                        feedback: "Зависимость усиливается. Реальная жизнь требует внимания.",
+                        negative: true
+                    },
+                    {
+                        text: "Установить лимит времени через приложение",
+                        effects: { mental: 15, addiction: -15, digitalLiteracy: 20 },
+                        feedback: "Осознанный контроль времени — первый шаг к балансу."
+                    },
+                    {
+                        text: "Удалить приложения на неделю",
+                        effects: { mental: 20, addiction: -25, relationships: -5 },
+                        feedback: "Радикальный цифровой детокс помог восстановить баланс."
+                    }
+                ]
+            },
+            {
+                title: "Фейковые новости",
+                text: "Ты увидел шокирующую новость. Друзья активно репостят. Проверить источник некогда, что делать?",
+                choices: [
+                    {
+                        text: "Репостнуть, чтобы предупредить всех",
+                        effects: { reputation: -20, digitalLiteracy: -20 },
+                        feedback: "Новость оказалась фейком. Ты распространил дезинформацию.",
+                        negative: true
+                    },
+                    {
+                        text: "Потратить 5 минут на проверку фактов",
+                        effects: { reputation: 15, digitalLiteracy: 25 },
+                        feedback: "Критическое мышление спасло тебя от распространения фейков!"
+                    },
+                    {
+                        text: "Проигнорировать, не вникая",
+                        effects: { digitalLiteracy: 5 },
+                        feedback: "Безопасный вариант, но информационная грамотность не выросла."
+                    }
+                ]
+            },
+            {
+                title: "Кибербуллинг",
+                text: "Ты стал свидетелем, как группа людей травит одноклассника в комментариях. Что делать?",
+                choices: [
+                    {
+                        text: "Присоединиться к насмешкам",
+                        effects: { reputation: -30, mental: -15, relationships: -20 },
+                        feedback: "Ты стал частью проблемы. Буллинг наносит серьёзный вред.",
+                        negative: true
+                    },
+                    {
+                        text: "Заступиться и поддержать жертву",
+                        effects: { reputation: 20, relationships: 15, mental: 10 },
+                        feedback: "Смелый поступок! Твоя поддержка очень важна для пострадавшего."
+                    },
+                    {
+                        text: "Пожаловаться модераторам",
+                        effects: { reputation: 10, digitalLiteracy: 15 },
+                        feedback: "Правильное использование механизмов защиты платформы."
+                    }
+                ]
+            },
+            {
+                title: "Приватность данных",
+                text: "Новое приложение просит доступ ко всем твоим контактам, фото и геолокации. Все друзья уже пользуются им.",
+                choices: [
+                    {
+                        text: "Разрешить всё, чтобы пользоваться",
+                        effects: { popularity: 10, digitalLiteracy: -20 },
+                        feedback: "Ты рискуешь приватностью. Личные данные нуждаются в защите.",
+                        negative: true
+                    },
+                    {
+                        text: "Отказать в доступе к большинству разрешений",
+                        effects: { digitalLiteracy: 25, mental: 5 },
+                        feedback: "Безопасность данных — это твоё право. Отличный выбор!"
+                    },
+                    {
+                        text: "Изучить политику конфиденциальности",
+                        effects: { digitalLiteracy: 30, reputation: 5 },
+                        feedback: "Информированность — лучшая защита в цифровом мире!"
+                    }
+                ]
+            },
+            {
+                title: "Сравнение себя с другими",
+                text: "В ленте только идеальные фото и истории успеха. Ты начинаешь чувствовать себя неудачником. Как быть?",
+                choices: [
+                    {
+                        text: "Стараться выглядеть так же идеально",
+                        effects: { mental: -20, addiction: 15, popularity: 5 },
+                        feedback: "Гонка за идеальностью усилила стресс. Соцсети — это отредактированная реальность.",
+                        negative: true
+                    },
+                    {
+                        text: "Отписаться от аккаунтов, вызывающих зависть",
+                        effects: { mental: 20, digitalLiteracy: 15 },
+                        feedback: "Кураторство контента помогает сохранить ментальное здоровье."
+                    },
+                    {
+                        text: "Напомнить себе, что это лишь витрина жизни",
+                        effects: { mental: 15, digitalLiteracy: 20 },
+                        feedback: "Критическое восприятие контента — важный навык!"
+                    }
+                ]
+            },
+            {
+                title: "Итоговый выбор",
+                text: "Твой друг предлагает полностью уйти из соцсетей. Как ты поступишь после всего пережитого опыта?",
+                choices: [
+                    {
+                        text: "Остаться, но использовать осознанно",
+                        effects: { digitalLiteracy: 25, mental: 10, addiction: -10 },
+                        feedback: "Баланс и осознанность — ключ к здоровым отношениям с технологиями!"
+                    },
+                    {
+                        text: "Уйти из соцсетей полностью",
+                        effects: { mental: 15, addiction: -20, popularity: -15 },
+                        feedback: "Радикальное решение. Главное — твоё благополучие."
+                    },
+                    {
+                        text: "Оставить только для важных связей",
+                        effects: { relationships: 10, mental: 15, digitalLiteracy: 20 },
+                        feedback: "Минималистичный подход помогает сохранить пользу без вреда."
+                    }
+                ]
+            }
+        ];
+
+        function startGame() {
+            const name = document.getElementById('player-name').value.trim();
+            if (!name) {
+                alert('Пожалуйста, введи своё имя!');
+                return;
+            }
+            gameState.playerName = name;
+            
+            // Создаём индикаторы прогресса
+            const dotsContainer = document.getElementById('progress-dots');
+            for (let i = 0; i < situations.length; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                if (i === 0) dot.classList.add('active');
+                dotsContainer.appendChild(dot);
+            }
+            
+            showScreen('game-screen');
+            loadSituation(0);
+        }
+
+        function loadSituation(index) {
+            if (index >= situations.length) {
+                showResults();
+                return;
+            }
+
+            const situation = situations[index];
+            gameState.currentSituation = index;
+            
+            document.getElementById('current-situation').textContent = index + 1;
+            document.getElementById('situation-title').textContent = situation.title;
+            document.getElementById('situation-text').textContent = situation.text;
+            
+            const choicesContainer = document.getElementById('choices-container');
+            choicesContainer.innerHTML = '';
+            
+            situation.choices.forEach((choice, i) => {
+                const button = document.createElement('button');
+                button.className = 'choice-btn';
+                button.textContent = choice.text;
+                button.onclick = () => makeChoice(index, i);
+                choicesContainer.appendChild(button);
+            });
+
+            // Обновляем точки прогресса
+            updateProgressDots();
+        }
+
+        function updateProgressDots() {
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((dot, i) => {
+                dot.classList.remove('active', 'completed');
+                if (i < gameState.currentSituation) {
+                    dot.classList.add('completed');
+                } else if (i === gameState.currentSituation) {
+                    dot.classList.add('active');
+                }
+            });
+        }
+
+        function makeChoice(situationIndex, choiceIndex) {
+            const choice = situations[situationIndex].choices[choiceIndex];
+            gameState.choices.push(choiceIndex);
+            
+            // Применяем эффекты
+            for (let stat in choice.effects) {
+                gameState.stats[stat] = Math.max(0, Math.min(100, gameState.stats[stat] + choice.effects[stat]));
+            }
+            
+            // Показываем фидбек
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = choice.feedback;
+            feedback.className = 'feedback active';
+            if (choice.negative) {
+                feedback.classList.add('negative');
+            }
+            
+            updateStats();
+            
+            // Переход к следующей ситуации
+            setTimeout(() => {
+                feedback.classList.remove('active');
+                loadSituation(situationIndex + 1);
+            }, 2500);
+        }
+
+        function updateStats() {
+            updateStat('reputation', gameState.stats.reputation);
+            updateStat('relationships', gameState.stats.relationships);
+            updateStat('mental', gameState.stats.mental);
+            updateStat('popularity', gameState.stats.popularity);
+        }
+
+        function updateStat(statName, value) {
+            const bar = document.getElementById(`${statName}-bar`);
+            bar.style.width = value + '%';
+            bar.textContent = Math.round(value);
+        }
+
+        function showResults() {
+            showScreen('result-screen');
+            
+            const stats = gameState.stats;
+            
+            // Определяем результат
+            let resultType;
+            const avgScore = (stats.reputation + stats.relationships + stats.mental + stats.digitalLiteracy) / 4;
+            
+            if (avgScore >= 70 && stats.addiction < 30) {
+                resultType = 'master';
+            } else if (avgScore >= 50 && stats.addiction < 50) {
+                resultType = 'aware';
+            } else if (stats.addiction >= 60 || stats.mental < 30) {
+                resultType = 'victim';
+            } else {
+                resultType = 'learning';
+            }
+            
+            const results = {
+                master: {
+                    icon: '🏆',
+                    title: 'Мастер цифровой грамотности!',
+                    description: `Поздравляем, ${gameState.playerName}! Ты продемонстрировал отличное понимание здоровых отношений с социальными сетями. Ты умеешь критически мыслить, уважать границы других и заботиться о своём ментальном здоровье.`
+                },
+                aware: {
+                    icon: '👍',
+                    title: 'Осознанный пользователь',
+                    description: `Хороший результат, ${gameState.playerName}! Ты понимаешь основные принципы безопасного использования соцсетей и стараешься их придерживаться. Продолжай развивать критическое мышление!`
+                },
+                learning: {
+                    icon: '📚',
+                    title: 'В процессе обучения',
+                    description: `${gameState.playerName}, у тебя есть понимание базовых принципов, но ещё есть над чем поработать. Обрати внимание на баланс между онлайн и офлайн жизнью.`
+                },
+                victim: {
+                    icon: '⚠️',
+                    title: 'Зависимость от алгоритмов',
+                    description: `${gameState.playerName}, твои результаты показывают признаки нездоровых отношений с соцсетями. Важно помнить: реальная жизнь важнее виртуальной популярности. Рассмотри возможность цифрового детокса.`
+                }
+            };
+            
+            const result = results[resultType];
+            document.getElementById('result-icon').textContent = result.icon;
+            document.getElementById('result-title').textContent = result.title;
+            document.getElementById('result-description').textContent = result.description;
+            
+            // Финальные статы
+            updateFinalStat('reputation', stats.reputation);
+            updateFinalStat('relationships', stats.relationships);
+            updateFinalStat('mental', stats.mental);
+            updateFinalStat('popularity', stats.popularity);
+            
+            // Достижения
+            showAchievements();
+            
+            // Советы
+            showTips(resultType);
+        }
+
+        function updateFinalStat(statName, value) {
+            const bar = document.getElementById(`final-${statName}`);
+            bar.style.width = value + '%';
+            bar.textContent = Math.round(value);
+        }
+
+        function showAchievements() {
+            const achievements = [];
+            const stats = gameState.stats;
+            
+            if (stats.digitalLiteracy >= 70) {
+                achievements.push({ icon: '🎓', text: 'Цифровой грамотный', desc: 'Высокий уровень цифровой грамотности' });
+            }
+            if (stats.addiction < 20) {
+                achievements.push({ icon: '🧘', text: 'Баланс мастер', desc: 'Отличный контроль времени в соцсетях' });
+            }
+            if (stats.relationships >= 70) {
+                achievements.push({ icon: '🤝', text: 'Друг номер один', desc: 'Ты ценишь настоящие отношения' });
+            }
+            if (stats.mental >= 70) {
+                achievements.push({ icon: '💚', text: 'Ментальное здоровье', desc: 'Забота о психологическом состоянии' });
+            }
+            if (stats.reputation >= 70) {
+                achievements.push({ icon: '⭐', text: 'Позитивный лидер', desc: 'Отличная репутация в сети' });
+            }
+            
+            const container = document.getElementById('achievements');
+            if (achievements.length > 0) {
+                container.innerHTML = '<h3>🏅 Твои достижения:</h3>';
+                achievements.forEach(ach => {
+                    container.innerHTML += `
+                        <div class="achievement-item">
+                            <div class="achievement-icon">${ach.icon}</div>
+                            <div>
+                                <strong>${ach.text}</strong><br>
+                                <small style="color: #666;">${ach.desc}</small>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                container.innerHTML = '<h3>💪 Продолжай развиваться!</h3><p>В следующий раз ты сможешь получить достижения за цифровую грамотность и ответственное поведение в сети.</p>';
+            }
+        }
+
+        function showTips(resultType) {
+            const allTips = {
+                general: [
+                    'Устанавливай лимиты на использование соцсетей (1-2 часа в день)',
+                    'Проверяй источники информации перед репостом',
+                    'Уважай личные границы других людей',
+                    'Помни: соцсети показывают отредактированную реальность',
+                    'Не сравнивай свою жизнь с "идеальными" постами других'
+                ],
+                victim: [
+                    'Рассмотри цифровой детокс на 1-2 недели',
+                    'Обратись к психологу, если чувствуешь зависимость',
+                    'Удали уведомления из соцсетей',
+                    'Найди офлайн-хобби для переключения внимания',
+                    'Используй приложения для отслеживания экранного времени'
+                ]
+            };
+            
+            const tipsList = document.getElementById('tips-list');
+            const tips = resultType === 'victim' ? [...allTips.general, ...allTips.victim] : allTips.general;
+            
+            tipsList.innerHTML = '';
+            tips.forEach(tip => {
+                const li = document.createElement('li');
+                li.textContent = tip;
+                tipsList.appendChild(li);
+            });
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function restartGame() {
+            gameState = {
+                playerName: '',
+                currentSituation: 0,
+                stats: {
+                    reputation: 50,
+                    relationships: 50,
+                    mental: 50,
+                    popularity: 50,
+                    addiction: 0,
+                    digitalLiteracy: 50
+                },
+                choices: []
+            };
+            
+            document.getElementById('player-name').value = '';
+            document.getElementById('progress-dots').innerHTML = '';
+            showScreen('start-screen');
+        }
+    </script>
+</body>
+</html>
